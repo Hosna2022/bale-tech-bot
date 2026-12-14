@@ -1,7 +1,7 @@
 """
 Bale Tech Support Bot — نسخه تله‌ران (Python)
 اجرا: main.py را در تله‌ران Start کنید.
-متغیرهای محیطی را در بخش تنظیمات تله‌ران یا فایل .env تعریف کنید.
+متغیرها: تنظیمات پنل تله‌ران یا فایل .env در ریشه پروژه
 """
 
 from __future__ import annotations
@@ -14,6 +14,29 @@ from pathlib import Path
 
 import httpx
 
+
+def load_dotenv(path: str = ".env") -> None:
+    """Load KEY=VALUE from .env into os.environ (does not override existing)."""
+    p = Path(path)
+    if not p.is_file():
+        return
+    try:
+        for raw in p.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+    except Exception:
+        pass
+
+
+load_dotenv(".env")
+load_dotenv("env")  # برخی پنل‌ها نام env می‌گذارند
+
 BALE_TOKEN = os.environ.get("BALE_BOT_TOKEN", "").strip()
 OFM_BASE_URL = os.environ.get("OFM_BASE_URL", "https://api.deepseek.com").rstrip("/")
 OFM_API_KEY = os.environ.get("OFM_API_KEY", "").strip()
@@ -21,7 +44,7 @@ OFM_MODEL = os.environ.get("OFM_MODEL", "deepseek-chat").strip()
 DAILY_LIMIT = int(os.environ.get("DAILY_CREDIT_LIMIT", "30"))
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS_PER_REPLY", "800"))
 SPECIALIST_ID = os.environ.get("SPECIALIST_BALE_ID", "").strip()
-SPECIALIST_USER = os.environ.get("SPECIALIST_USERNAME", "").strip()
+SPECIALIST_USER = os.environ.get("SPECIALIST_USERNAME", "").strip().lstrip("@")
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", "persistent"))
 if not DATA_DIR.exists():
@@ -203,9 +226,11 @@ def main():
     log("=== Bale Tech Bot (Telerun / Python) ===")
     if not BALE_TOKEN:
         log("ERROR: BALE_BOT_TOKEN تنظیم نشده")
+        log("در تنظیمات تله‌ران یا فایل .env مقدار BALE_BOT_TOKEN را بگذارید.")
         return
     if not OFM_API_KEY:
         log("ERROR: OFM_API_KEY تنظیم نشده")
+        log("کلید DeepSeek را در OFM_API_KEY بگذارید.")
         return
 
     me = bale_call("getMe", timeout=20)
